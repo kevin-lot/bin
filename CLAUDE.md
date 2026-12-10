@@ -6,6 +6,8 @@ Personal shell scripts on `$PATH`, one executable per file, no extension.
   (`darwin`) and the personal Fedora PC (`fedora`). Each step starts with `_draw_title "<step>"`.
 - Before a commit, make sure that `mise run check` passes (shellcheck, then `shfmt --diff`).
   `mise run format` formats the scripts with the options of `.editorconfig`.
+- Tests are in `test/` (bats, with stubs of the commands on `PATH`). Run them with `mise run test`.
+  Add a test next to each change of behaviour.
 - Scripts like `docker_clean` and `reset_jetbrains` are destructive. Read them before you run
   them, and ask the user first.
 - Take the tool versions from `mise.toml` only. After a version change, run
