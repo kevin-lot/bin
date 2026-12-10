@@ -11,6 +11,8 @@
 # btrfs send cannot send only a list of changed files without scanning and
 # sending all the changed data blocks along.
 
+set -o errexit -o nounset -o pipefail
+
 #######################################
 # Show an error and the usage, then exit.
 # Arguments:
