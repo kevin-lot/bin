@@ -1,0 +1,17 @@
+# Tool versions of the checks of the scripts. Run them with `mise run check`.
+[tools]
+# Lint of the shell scripts.
+shellcheck = "0.11.0"
+# Format of the shell scripts, with the options of .editorconfig.
+shfmt = "3.15.0"
+
+[tasks.check]
+description = "Lint the shell scripts and check their format"
+run = [
+  "shellcheck $(shfmt --find .)",
+  "shfmt --diff .",
+]
+
+[tasks.format]
+description = "Format the shell scripts with the options of .editorconfig"
+run = "shfmt --write ."
