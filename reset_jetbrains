@@ -7,8 +7,10 @@ readonly WEBSTORM_CONFIG="${HOME}/.config/JetBrains/WebStorm"
 readonly WEBSTORM_PREFS="${HOME}/.java/.userPrefs/jetbrains/webstorm"
 
 rm -rf "${WEBSTORM_CONFIG}"*/eval
-cp "${WEBSTORM_CONFIG}"*/options/other.xml \
-  "${WEBSTORM_CONFIG}"*/options/other.xml.bck
-sed -i -E 's/<property name=\"evl.*\".*\/>//' \
-  "${WEBSTORM_CONFIG}"*/options/other.xml
+# One file for each WebStorm version.
+for other_xml in "${WEBSTORM_CONFIG}"*/options/other.xml; do
+  [[ -f "${other_xml}" ]] || continue
+  cp "${other_xml}" "${other_xml}.bck"
+  sed -i -E 's/<property name=\"evl.*\".*\/>//' "${other_xml}"
+done
 rm -rf "${WEBSTORM_PREFS}"
