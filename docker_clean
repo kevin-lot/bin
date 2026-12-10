@@ -6,5 +6,7 @@ set -o errexit -o nounset -o xtrace
 CONTAINERS=$(docker ps --all --quiet)
 # shellcheck disable=SC2086 # one argument per id: the split is wanted
 [[ -z "${CONTAINERS}" ]] || docker rm --force ${CONTAINERS}
-# No container is left: prune --all removes all the images, the networks and the build cache.
-docker system prune --all --force
+# No container is left: this removes all the images.
+docker image prune --all --force
+# Networks and dangling build cache only: the build cache in use stays for the next builds.
+docker system prune --force
