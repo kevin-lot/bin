@@ -22,18 +22,14 @@ STUB
 }
 
 @test "it lists each changed file one time, in order" {
-  export OLD_TRANSID=10
-
-  run "${BATS_TEST_DIRNAME}/../btrfs_subvolume_diff" "${BATS_TEST_TMPDIR}/old" "${BATS_TEST_TMPDIR}/new"
+  run env OLD_TRANSID=10 "${BATS_TEST_DIRNAME}/../btrfs_subvolume_diff" "${BATS_TEST_TMPDIR}/old" "${BATS_TEST_TMPDIR}/new"
 
   [ "${status}" -eq 0 ]
   [ "${output}" = $'a/file\nb/file' ]
 }
 
 @test "when the old snapshot has no generation, the error names the old snapshot" {
-  export OLD_TRANSID=0
-
-  run "${BATS_TEST_DIRNAME}/../btrfs_subvolume_diff" "${BATS_TEST_TMPDIR}/old" "${BATS_TEST_TMPDIR}/new"
+  run env OLD_TRANSID=0 "${BATS_TEST_DIRNAME}/../btrfs_subvolume_diff" "${BATS_TEST_TMPDIR}/old" "${BATS_TEST_TMPDIR}/new"
 
   [ "${status}" -eq 1 ]
   [ "${lines[0]}" = "Failed to find generation for ${BATS_TEST_TMPDIR}/old" ]

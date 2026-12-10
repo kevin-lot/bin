@@ -13,12 +13,17 @@ description = "Lint the shell scripts and check their format"
 shell = "bash -o errexit -o nounset -o pipefail -c"
 run = [
   # The scripts have no extension: they are the executable files on the disk that git tracks or does not ignore,
-  # with a shell shebang (shellcheck rejects the other files).
+  # with a shell shebang (shellcheck rejects the other files). The bats tests are linted too.
   '''
   shebang='^#!.*[/ ](ba|da|k)?sh([[:space:]]|$)'
   git ls-files --cached --others --exclude-standard --deduplicate -z \
     | while IFS= read -r -d '' file; do
-      [[ -f "${file}" && -x "${file}" ]] || continue
+      [[ -f "${file}" ]] || continue
+      [[ "${file}" != *.bats ]] || {
+        printf '%s\0' "${file}"
+        continue
+      }
+      [[ -x "${file}" ]] || continue
       first_line=""
       IFS= read -r first_line <"${file}" || :
       [[ "${first_line}" =~ ${shebang} ]] || continue

@@ -24,9 +24,7 @@ STUB
 }
 
 @test "with containers, it removes each container before the prune" {
-  export DOCKER_CONTAINERS=$'a1\nb2'
-
-  run "${BATS_TEST_DIRNAME}/../docker_clean"
+  run env DOCKER_CONTAINERS=$'a1\nb2' "${BATS_TEST_DIRNAME}/../docker_clean"
 
   [ "${status}" -eq 0 ]
   [ "$(cat "${DOCKER_CALLS}")" = $'ps --all --quiet\nrm --force a1 b2\nimage prune --all --force\nsystem prune --force' ]
