@@ -11,3 +11,5 @@ Personal shell scripts on `$PATH`, one executable per file, no extension.
 - Take the tool versions from `mise.toml` only. After a version change, run
   `mise lock --platform linux-x64,macos-arm64`.
 - Variables: UPPERCASE for globals, lowercase for `local`.
+
+@.memory/MEMORY.md

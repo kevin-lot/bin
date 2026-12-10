@@ -29,7 +29,7 @@ _setup_colima() {
 
   # first run only: create the VM (vz + rosetta for amd64 images, sized for localstack + test containers; builds run on macos),
   # then stop it so brew services owns it
-  if ! colima list --json 2>/dev/null | grep -q '"default"'; then
+  if ! colima list --json 2>/dev/null | grep --quiet '"default"'; then
     colima start --vm-type vz --vz-rosetta --cpu 4 --memory 4 --disk 100
     colima stop
   fi
