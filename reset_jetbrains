@@ -1,25 +1,14 @@
-#!/usr/bin/env sh
+#!/bin/bash
+#
+# Reset the evaluation of WebStorm: remove its eval folder, its evl properties
+# and its Java preferences. Destructive: read it before you run it.
 
-# Reset PhpStorm
-#rm -rf ~/.config/JetBrains/PhpStorm*/eval
-#cp ~/.config/JetBrains/PhpStorm*/options/other.xml ~/.config/JetBrains/PhpStorm*/options/other.xml.bck
-#sed -i -E 's/<property name=\"evl.*\".*\/>//' ~/.config/JetBrains/PhpStorm*/options/other.xml
-##rm -rf ~/.java/.userPrefs/prefs.xml
-##rm -rf ~/.java/.userPrefs/jetbrains/prefs.xml
-#rm -rf ~/.java/.userPrefs/jetbrains/phpstorm
+readonly WEBSTORM_CONFIG="${HOME}/.config/JetBrains/WebStorm"
+readonly WEBSTORM_PREFS="${HOME}/.java/.userPrefs/jetbrains/webstorm"
 
-# Reset WebStorm
-#rm -rf ~/.config/JetBrains/WebStorm*/eval
-#cp ~/.config/JetBrains/WebStorm*/options/other.xml ~/.config/JetBrains/WebStorm*/options/other.xml.bck
-#sed -i -E 's/<property name=\"evl.*\".*\/>//' ~/.config/JetBrains/WebStorm*/options/other.xml
-##rm -rf ~/.java/.userPrefs/prefs.xml
-##rm -rf ~/.java/.userPrefs/jetbrains/prefs.xml
-#rm -rf ~/.java/.userPrefs/jetbrains/webstorm
-
-# Reset Intelij
-rm -rf ~/.config/JetBrains/WebStorm*/eval
-cp ~/.config/JetBrains/WebStorm*/options/other.xml ~/.config/JetBrains/WebStorm*/options/other.xml.bck
-sed -i -E 's/<property name=\"evl.*\".*\/>//' ~/.config/JetBrains/WebStorm*/options/other.xml
-#rm -rf ~/.java/.userPrefs/prefs.xml
-#rm -rf ~/.java/.userPrefs/jetbrains/prefs.xml
-rm -rf ~/.java/.userPrefs/jetbrains/webstorm
+rm -rf "${WEBSTORM_CONFIG}"*/eval
+cp "${WEBSTORM_CONFIG}"*/options/other.xml \
+  "${WEBSTORM_CONFIG}"*/options/other.xml.bck
+sed -i -E 's/<property name=\"evl.*\".*\/>//' \
+  "${WEBSTORM_CONFIG}"*/options/other.xml
+rm -rf "${WEBSTORM_PREFS}"

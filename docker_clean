@@ -1,12 +1,16 @@
-#!/usr/bin/env bash
+#!/bin/bash
+#
+# Remove all the docker containers and images, the unused networks and the
+# dangling build cache. Destructive: read it before you run it.
 
 set -o errexit -o nounset -o xtrace
 
+containers="$(docker ps --all --quiet)"
 # docker rm fails on an empty list: skip it when there is no container.
-CONTAINERS=$(docker ps --all --quiet)
 # shellcheck disable=SC2086 # one argument per id: the split is wanted
-[[ -z "${CONTAINERS}" ]] || docker rm --force ${CONTAINERS}
+[[ -z "${containers}" ]] || docker rm --force ${containers}
 # No container is left: this removes all the images.
 docker image prune --all --force
-# Networks and dangling build cache only: the build cache in use stays for the next builds.
+# Networks and dangling build cache only: the build cache in use stays for the
+# next builds.
 docker system prune --force
