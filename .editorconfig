@@ -14,12 +14,3 @@ trim_trailing_whitespace = true
 
 [*.csv]
 indent_style = tab
-
-[{*.bash,*.sh,*.zsh,docker-healthcheck}]
-indent_size = 2
-
-[{*.hcl,*.nomad}]
-indent_size = 2
-
-[{*.tf,*.tfvars,a.tftpl}]
-indent_size = 2
