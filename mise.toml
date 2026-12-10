@@ -8,8 +8,8 @@ shfmt = "3.15.0"
 [tasks.check]
 description = "Lint the shell scripts and check their format"
 run = [
-  # The scripts are the executable files at the root: they have no extension.
-  "find . -maxdepth 1 -type f -executable -exec shellcheck {} +",
+  # The scripts have no extension: they are the executable files that git tracks (mode 100755).
+  "git ls-files --format='%(objectmode) %(path)' | awk '$1 == \"100755\" { print $2 }' | xargs shellcheck",
   "shfmt --diff .",
 ]
 
