@@ -25,6 +25,6 @@ SNAPSHOT_NEW=$2
 
 OLD_TRANSID=$(btrfs subvolume find-new "$SNAPSHOT_OLD" 9999999)
 OLD_TRANSID=${OLD_TRANSID#transid marker was }
-[ -n "$OLD_TRANSID" ] && [ "$OLD_TRANSID" -gt 0 ] || usage "Failed to find generation for $SNAPSHOT_NEW"
+[ -n "$OLD_TRANSID" ] && [ "$OLD_TRANSID" -gt 0 ] || usage "Failed to find generation for $SNAPSHOT_OLD"
 
-btrfs subvolume find-new "$SNAPSHOT_NEW" "$OLD_TRANSID" | sed '$d' | cut -f17- -d' ' | sort | uniq
+btrfs subvolume find-new "$SNAPSHOT_NEW" "$OLD_TRANSID" | sed '$d' | cut --fields=17- --delimiter=' ' | sort --unique
