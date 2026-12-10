@@ -225,7 +225,6 @@ if [[ "${OS}" == "darwin" ]]; then
   type -p brew 1>/dev/null || {
     echo "brew is required"; exit 1
   }
-  # one command per line: errexit stops on each failure, not on the left side of &&
   brew update
   brew upgrade
 
