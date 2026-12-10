@@ -5,6 +5,8 @@ setup() {
   local stub_path="${BATS_TEST_TMPDIR}/bin"
   local tool
 
+  # btrfs and the GNU long options of cut exist only on Linux: the BSD cut of macOS rejects them.
+  [[ "$(uname -s)" == "Linux" ]] || skip "btrfs runs only on Linux"
   mkdir -p "${stub_path}" "${BATS_TEST_TMPDIR}/old" "${BATS_TEST_TMPDIR}/new"
   cat >"${stub_path}/btrfs" <<'STUB'
 #!/usr/bin/env bash
