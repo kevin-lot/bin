@@ -12,11 +12,6 @@ if [[ "${OS}" == "linux" ]]; then
   OS=$(. /etc/os-release && echo "${ID}")
 fi
 
-_draw_spacer() {
-  echo "+++++++++ +++++++++ +++++++++ +++++++++"
-  echo
-  echo
-}
 _draw_title() {
   echo "+++++++++ ${1} +++++++++"
   echo
