@@ -9,8 +9,7 @@ Personal shell scripts on `$PATH`, one executable per file, no extension.
 - Before a commit, make sure that `mise run check` passes (shellcheck, then `shfmt --diff`).
   `mise run format` formats the scripts with the options of `.editorconfig`.
 - Add each new script to the shellcheck list of the `check` task in `mise.toml`.
-- Scripts like `docker_clean` and `reset_jetbrains` are destructive. Read them before you run
-  them, and ask the user first.
+- `docker_clean` is destructive. Read it before you run it, and ask the user first.
 - Take the tool versions from `mise.toml` only. After a version change, run
   `mise lock --platform linux-x64,macos-arm64`.
 - With `errexit`, put each command that must stop the script on its own line, not on the left

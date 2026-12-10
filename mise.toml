@@ -9,7 +9,7 @@ shfmt = "3.15.0"
 description = "Lint the shell scripts and check their format"
 run = [
   # Add each new script to this list.
-  "shellcheck bin_install_update btrfs_subvolume_diff docker_clean reset_jetbrains",
+  "shellcheck bin_install_update btrfs_subvolume_diff docker_clean",
   "shfmt --diff .",
 ]
 
