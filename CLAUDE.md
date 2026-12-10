@@ -14,7 +14,7 @@ Personal shell scripts on `$PATH`, one executable per file, no extension.
   `mise lock --platform linux-x64,macos-arm64`.
 - With `errexit`, put each command that must stop the script on its own line, not on the left
   side of `&&`: `errexit` ignores a failure there (`brew update && brew upgrade` goes on when
-  `brew update` fails). Call a function with `if`, not on the right of `&&` or `||`: `errexit`
-  is off in its body there.
+  `brew update` fails). For the same reason, do not call a function on the left of `&&` or
+  `||`, after `!`, or in an `if` or `while` condition: `errexit` is off in all its body there.
 
 @.memory/MEMORY.md
