@@ -8,7 +8,8 @@ shfmt = "3.15.0"
 [tasks.check]
 description = "Lint the shell scripts and check their format"
 run = [
-  "shellcheck $(shfmt --find .)",
+  # The scripts are the executable files at the root: they have no extension.
+  "find . -maxdepth 1 -type f -executable -exec shellcheck {} +",
   "shfmt --diff .",
 ]
 
