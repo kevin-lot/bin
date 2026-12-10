@@ -58,7 +58,7 @@ readonly COMMON_PACKAGES FEDORA_PACKAGES CASK_PACKAGES DARWIN_PACKAGES \
 #   Writes the title to stdout.
 #######################################
 _draw_title() {
-  echo "+++++++++ ${1} +++++++++"
+  echo "+++++++++ $1 +++++++++"
   echo
   echo
 }
@@ -146,7 +146,7 @@ eval "$(mise activate zsh --shims)"
 eval "$(mise activate zsh)"
 # apply now instead of at first prompt: tools are needed by the next sourced
 # files
-eval "$(mise hook-env -s zsh)"
+eval "$(mise hook-env --shell zsh)"
 rehash
 
 # export once so mise, its shims and child processes (e.g. Claude Code) all
@@ -163,7 +163,7 @@ EOF
 # Install the missing global mise tools, upgrade the installed ones, and show
 # the ones that fail.
 # Outputs:
-#   Writes the tools that fail to stdout.
+#   Writes the tools that fail to stderr.
 #######################################
 _setup_mise_tools() {
   local mise_tools=(
@@ -208,7 +208,7 @@ _setup_mise_tools() {
   mise upgrade --yes || failed+=("(upgrade)")
 
   # Shown, not returned: the next steps (rust) must still run.
-  ((${#failed[@]} == 0)) || echo "mise failed for: ${failed[*]}"
+  ((${#failed[@]} == 0)) || echo "mise failed for: ${failed[*]}" >&2
 }
 
 #######################################
@@ -216,7 +216,7 @@ _setup_mise_tools() {
 # tools as mise tools (mise upgrade updates them). After _setup_mise_tools, not
 # in its list: the cargo backend needs rust installed first.
 # Outputs:
-#   Writes the tools that fail to stdout.
+#   Writes the tools that fail to stderr.
 #######################################
 _setup_rust() {
   local cargo_tools=(
@@ -247,7 +247,7 @@ _setup_rust() {
   mise exec -- cargo cache --autoclean || failed+=("cargo cache")
 
   # Shown, not returned: same as _setup_mise_tools.
-  ((${#failed[@]} == 0)) || echo "mise failed for: ${failed[*]}"
+  ((${#failed[@]} == 0)) || echo "mise failed for: ${failed[*]}" >&2
 }
 
 #######################################
