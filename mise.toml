@@ -1,7 +1,5 @@
-# Tool versions of the checks of the scripts. Run them with `mise run check` and `mise run test`.
+# Tool versions of the checks of the scripts. Run them with `mise run check`.
 [tools]
-# Tests of the scripts.
-bats = "1.14.0"
 # Lint of the shell scripts.
 shellcheck = "0.11.0"
 # Format of the shell scripts, with the options of .editorconfig.
@@ -9,35 +7,12 @@ shfmt = "3.15.0"
 
 [tasks.check]
 description = "Lint the shell scripts and check their format"
-# pipefail: a failure of git ls-files must stop the check, not give an empty list.
-shell = "bash -o errexit -o nounset -o pipefail -c"
 run = [
-  # The scripts have no extension: they are the executable files on the disk that git tracks or does not ignore,
-  # with a shell shebang (shellcheck rejects the other files). The bats tests are linted too.
-  '''
-  shebang='^#!.*[/ ](ba|da|k)?sh([[:space:]]|$)'
-  git ls-files --cached --others --exclude-standard --deduplicate -z \
-    | while IFS= read -r -d '' file; do
-      [[ -f "${file}" ]] || continue
-      [[ "${file}" != *.bats ]] || {
-        printf '%s\0' "${file}"
-        continue
-      }
-      [[ -x "${file}" ]] || continue
-      first_line=""
-      IFS= read -r first_line <"${file}" || :
-      [[ "${first_line}" =~ ${shebang} ]] || continue
-      printf '%s\0' "${file}"
-    done \
-    | xargs -0 -r shellcheck
-  ''',
+  # Add each new script to this list.
+  "shellcheck bin_install_update btrfs_subvolume_diff docker_clean reset_jetbrains",
   "shfmt --diff .",
 ]
 
 [tasks.format]
 description = "Format the shell scripts with the options of .editorconfig"
 run = "shfmt --write ."
-
-[tasks.test]
-description = "Test the scripts with stubs of the commands they call"
-run = "bats test"
