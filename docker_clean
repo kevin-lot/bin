@@ -2,6 +2,12 @@
 
 set -o errexit -o nounset -o xtrace
 
-docker rm -f $(docker ps -a -q) 2>/dev/null
-docker image rm -f $(docker image ls -a -q) 2>/dev/null
-docker system prune -f 2>/dev/null
+# docker rm fails on an empty list, and errexit would then stop the script before the prune.
+CONTAINERS=$(docker ps --all --quiet)
+IMAGES=$(docker image ls --all --quiet)
+
+# shellcheck disable=SC2086 # one argument per id: the split is wanted
+[[ -z "${CONTAINERS}" ]] || docker rm --force ${CONTAINERS} 2>/dev/null
+# shellcheck disable=SC2086 # one argument per id: the split is wanted
+[[ -z "${IMAGES}" ]] || docker image rm --force ${IMAGES} 2>/dev/null
+docker system prune --force 2>/dev/null
