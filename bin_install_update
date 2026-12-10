@@ -8,7 +8,7 @@ set -o errexit
 
 readonly ZSH_PLUGINS_PATH="${HOME}/.zsh_plugins"
 # Shared by fedora and darwin.
-readonly -a COMMON_PACKAGES=(
+COMMON_PACKAGES=(
   btop
   git
   git-delta
@@ -19,7 +19,7 @@ readonly -a COMMON_PACKAGES=(
   starship
   xmlstarlet
 )
-readonly -a FEDORA_PACKAGES=(
+FEDORA_PACKAGES=(
   automake
   dconf-editor
   gcc
@@ -32,21 +32,23 @@ readonly -a FEDORA_PACKAGES=(
   traceroute
   #ngrok
 )
-readonly -a CASK_PACKAGES=(
+CASK_PACKAGES=(
   ghostty
   wizcli
 )
-readonly -a DARWIN_PACKAGES=(
+DARWIN_PACKAGES=(
   mole
 )
 # The docker engine runs in the colima VM: docker is only the CLI.
-readonly -a DOCKER_PACKAGES=(
+DOCKER_PACKAGES=(
   colima
   docker
   docker-buildx
   docker-compose
   docker-credential-helper
 )
+readonly COMMON_PACKAGES FEDORA_PACKAGES CASK_PACKAGES DARWIN_PACKAGES \
+  DOCKER_PACKAGES
 
 #######################################
 # Print the title of a step.
