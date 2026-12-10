@@ -1,6 +1,6 @@
 root = true
 
-# The scripts have no extension: shfmt reads these options for them (mise run check).
+# The scripts have no extension: shfmt reads these options for them.
 [*]
 binary_next_line = true
 charset = utf-8
@@ -14,3 +14,7 @@ trim_trailing_whitespace = true
 
 [*.csv]
 indent_style = tab
+
+# The 80 characters of the Google Shell Style Guide are for the scripts only.
+[*.{lock,md,toml}]
+max_line_length = off
