@@ -7,9 +7,18 @@ shfmt = "3.15.0"
 
 [tasks.check]
 description = "Lint the shell scripts and check their format"
+# pipefail: a failure of git ls-files must stop the check, not give an empty list.
+shell = "bash -o errexit -o nounset -o pipefail -c"
 run = [
-  # The scripts have no extension: they are the executable files that git tracks (mode 100755).
-  "git ls-files --format='%(objectmode) %(path)' | awk '$1 == \"100755\" { print $2 }' | xargs shellcheck",
+  # The scripts have no extension: they are the executable files on the disk that git tracks or does not ignore.
+  '''
+  git ls-files --cached --others --exclude-standard -z \
+    | while IFS= read -r -d '' file; do
+      [[ -f "${file}" && -x "${file}" ]] || continue
+      printf '%s\0' "${file}"
+    done \
+    | xargs -0 shellcheck
+  ''',
   "shfmt --diff .",
 ]
 
