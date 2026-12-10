@@ -1,23 +1,20 @@
 root = true
 
+# The scripts have no extension: shfmt reads these options for them.
 [*]
+binary_next_line = true
 charset = utf-8
 end_of_line = lf
-indent_size = 4
+indent_size = 2
 indent_style = space
 insert_final_newline = true
-max_line_length = 240
-tab_width = 4
+max_line_length = 80
+tab_width = 2
 trim_trailing_whitespace = true
 
 [*.csv]
 indent_style = tab
 
-[{*.bash,*.sh,*.zsh,docker-healthcheck}]
-indent_size = 2
-
-[{*.hcl,*.nomad}]
-indent_size = 2
-
-[{*.tf,*.tfvars,a.tftpl}]
-indent_size = 2
+# The 80 characters of the Google Shell Style Guide are for the scripts only.
+[*.{lock,md,toml}]
+max_line_length = off

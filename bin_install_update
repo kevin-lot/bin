@@ -1,59 +1,142 @@
-#!/usr/bin/env bash
-# install or update my machines: professional macbook (darwin), personal computer (fedora)
+#!/bin/bash
+#
+# Install or update my machines: the professional MacBook (darwin) and the
+# personal computer (fedora).
 
 #set -o xtrace -o errexit
 set -o errexit
 
-ZSH_PLUGINS_PATH="${HOME}/.zsh_plugins"
-OS=$(uname -s | tr '[:upper:]' '[:lower:]')
-if [[ "${OS}" == "linux" ]]; then
-    # distro id, e.g. "fedora"
-    OS=$(. /etc/os-release && echo "${ID}")
-fi
+readonly ZSH_PLUGINS_PATH="${HOME}/.zsh_plugins"
+# Shared by fedora and darwin.
+COMMON_PACKAGES=(
+  btop
+  git
+  git-delta
+  micro
+  mise
+  ncdu
+  nmap
+  starship
+  xmlstarlet
+)
+FEDORA_PACKAGES=(
+  automake
+  dconf-editor
+  gcc
+  gcc-c++
+  gparted
+  kernel-devel
+  make
+  rpi-imager
+  terminator
+  traceroute
+  #ngrok
+)
+CASK_PACKAGES=(
+  ghostty
+  wizcli
+)
+DARWIN_PACKAGES=(
+  mole
+)
+# The docker engine runs in the colima VM: docker is only the CLI.
+DOCKER_PACKAGES=(
+  colima
+  docker
+  docker-buildx
+  docker-compose
+  docker-credential-helper
+)
+readonly COMMON_PACKAGES FEDORA_PACKAGES CASK_PACKAGES DARWIN_PACKAGES \
+  DOCKER_PACKAGES
 
-_draw_spacer() { echo "+++++++++ +++++++++ +++++++++ +++++++++"; echo; echo; }
-_draw_title() { echo "+++++++++ ${1} +++++++++"; echo; echo; }
+#######################################
+# Print the title of a step.
+# Arguments:
+#   The title.
+# Outputs:
+#   Writes the title to stdout.
+#######################################
+_draw_title() {
+  echo "+++++++++ $1 +++++++++"
+  echo
+  echo
+}
+
+#######################################
+# Print the OS: "darwin", or the distro ID on linux (for example "fedora").
+# Outputs:
+#   Writes the OS to stdout.
+#######################################
+_detect_os() {
+  local os
+
+  os="$(uname -s | tr '[:upper:]' '[:lower:]')"
+  [[ "${os}" == "linux" ]] || {
+    echo "${os}"
+    return 0
+  }
+  # shellcheck source=/dev/null # a system file, not part of this repository
+  (. /etc/os-release && echo "${ID}")
+}
+
+#######################################
+# Run the docker engine in a colima VM, started at login by brew services.
+#######################################
 _setup_colima() {
-    # run the docker engine in a colima VM, started at login by brew services
+  _draw_title "colima setup"
 
-    _draw_title "colima setup"
-
-    # first run only: create the VM (vz + rosetta for amd64 images, sized for localstack + test containers; builds run on macos),
-    # then stop it so brew services owns it
-    if ! colima list --json 2>/dev/null | grep -q '"default"'; then
-        colima start --vm-type vz --vz-rosetta --cpu 4 --memory 4 --disk 100
-        colima stop
-    fi
-    # start now and at login
-    brew services start colima
+  # First run only: create the VM, then stop it so that brew services owns it.
+  # vz + rosetta for the amd64 images. Sized for localstack and the test
+  # containers: the builds run on macos.
+  if ! colima list --json 2>/dev/null | grep --quiet '"default"'; then
+    colima start --vm-type vz --vz-rosetta --cpu 4 --memory 4 --disk 100
+    colima stop
+  fi
+  # Start now and at login.
+  brew services start colima
 }
+
+#######################################
+# Point docker to the brew compose and buildx plugins: docker only looks in
+# ~/.docker/cli-plugins.
+#######################################
 _setup_docker_cli() {
-    # docker only looks in ~/.docker/cli-plugins: point it to the brew compose/buildx plugins
+  local docker_path="${HOME}/.docker"
+  local docker_config_path="${docker_path}/config.json"
 
-    local docker_path="${HOME}/.docker"
-    local docker_config_path="${docker_path}/config.json"
+  _draw_title "docker cli setup"
 
-    _draw_title "docker cli setup"
-
-    [[ -d "${docker_path}" ]] || install -d -m 700 "${docker_path}"
-    [[ -s "${docker_config_path}" ]] || echo '{}' > "${docker_config_path}"
-    # plutil (built into macos) edits the json in place, keeping other keys (auths, credsStore...)
-    plutil -replace cliPluginsExtraDirs -json "[\"$(brew --prefix)/lib/docker/cli-plugins\"]" "${docker_config_path}"
+  [[ -d "${docker_path}" ]] || install -d -m 700 "${docker_path}"
+  [[ -s "${docker_config_path}" ]] || echo '{}' >"${docker_config_path}"
+  # plutil (built into macos) edits the json in place and keeps the other keys
+  # (auths, credsStore...).
+  plutil -replace cliPluginsExtraDirs \
+    -json "[\"$(brew --prefix)/lib/docker/cli-plugins\"]" \
+    "${docker_config_path}"
 }
+
+#######################################
+# Write the zsh mise activation, sourced first by ~/.dotfiles zshrc.main (the
+# file is git ignored there).
+#######################################
 _setup_mise() {
-    # write the zsh mise activation, sourced first by ~/.dotfiles zshrc.main (the file is git ignored there)
+  local zsh_config_path="${HOME}/.config/zsh"
+  local zsh_config_mise_path="${zsh_config_path}/zshrc.mise"
 
-    local zsh_config_path="${HOME}/.config/zsh"
-    local zsh_config_mise_path="${zsh_config_path}/zshrc.mise"
+  _draw_title "mise setup"
+  # Do not create it: ~/.dotfiles install.sh links it, and a real directory
+  # would block the link.
+  [[ -d "${zsh_config_path}" ]] || {
+    echo "${zsh_config_path} is required: run ~/.dotfiles/install.sh" >&2
+    exit 1
+  }
 
-    _draw_title "mise setup"
-    # don't create it: ~/.dotfiles install.sh links it, a real directory would block the link
-    [[ -d "${zsh_config_path}" ]] || { echo "${zsh_config_path} is required: run ~/.dotfiles/install.sh"; exit 1; }
-
-    cat > "${zsh_config_mise_path}" <<"EOF"
+  cat >"${zsh_config_mise_path}" <<"EOF"
 # generated by ~/bin/bin_install_update (_setup_mise): edit it there
 # mise: activate tools and their versions
-# sourced first by zshrc.main: paths, aliases and completions are guarded on tools mise installs
+# sourced first by zshrc.main: paths, aliases and completions are guarded on
+# tools mise installs
 
 # return 1: not listed in LOADED when mise is missing
 (( $+commands[mise] )) || return 1
@@ -61,182 +144,205 @@ _setup_mise() {
 # keep this activation order
 eval "$(mise activate zsh --shims)"
 eval "$(mise activate zsh)"
-# apply now instead of at first prompt: tools are needed by the next sourced files
-eval "$(mise hook-env -s zsh)"
+# apply now instead of at first prompt: tools are needed by the next sourced
+# files
+eval "$(mise hook-env --shell zsh)"
 rehash
 
-# export once so mise, its shims and child processes (e.g. Claude Code) all inherit it
-if [[ $OSTYPE == darwin* && -z $MISE_GITHUB_TOKEN ]] && (( $+commands[gh] )); then
-    MISE_GITHUB_TOKEN="$(gh auth token 2>/dev/null)" && export MISE_GITHUB_TOKEN || unset MISE_GITHUB_TOKEN
+# export once so mise, its shims and child processes (e.g. Claude Code) all
+# inherit it
+if [[ $OSTYPE == darwin* && -z $MISE_GITHUB_TOKEN ]] \
+  && (( $+commands[gh] )); then
+  MISE_GITHUB_TOKEN="$(gh auth token 2>/dev/null)" \
+    && export MISE_GITHUB_TOKEN || unset MISE_GITHUB_TOKEN
 fi
 EOF
 }
+
+#######################################
+# Install the missing global mise tools, upgrade the installed ones, and show
+# the ones that fail.
+# Outputs:
+#   Writes the tools that fail to stderr.
+#######################################
 _setup_mise_tools() {
-    # install missing global mise tools, upgrade the installed ones, show the ones that fail
+  local mise_tools=(
+    act
+    actionlint
+    aws-cli
+    bat
+    circleci
+    claude
+    dagger
+    flutter
+    gh
+    jmespath
+    jq
+    lazygit
+    node
+    poetry
+    rust
+    terraform
+    terraform-docs
+    terragrunt
+    tflint
+    uv
+    yamllint
+    yq
+  )
+  local tool
+  local failed=()
 
-    local mise_tools=(
-        act
-        actionlint
-        aws-cli
-        bat
-        circleci
-        claude
-        dagger
-        flutter
-        gh
-        jmespath
-        jq
-        lazygit
-        node
-        poetry
-        rust
-        terraform
-        terraform-docs
-        terragrunt
-        tflint
-        uv
-        yamllint
-        yq
-    )
-    local tool
-    local failed=()
+  _draw_title "mise tools setup"
+  type -p mise 1>/dev/null || {
+    echo "mise is required" >&2
+    exit 1
+  }
 
-    _draw_title "mise tools setup"
-    type -p mise 1>/dev/null || { echo "mise is required"; exit 1; }
+  # One call per tool: a failing tool must not block the others.
+  for tool in "${mise_tools[@]}"; do
+    mise use --global "${tool}@latest" || failed+=("${tool}")
+  done
+  # use only installs: upgrade the installed ones (rust included). The old
+  # versions are pruned.
+  mise upgrade --yes || failed+=("(upgrade)")
 
-    # one call per tool: a failing tool must not block the others
-    for tool in "${mise_tools[@]}"; do
-        mise use --global "${tool}@latest" || failed+=("${tool}")
-    done
-    # use only installs: upgrade the installed ones (rust included), old versions are pruned
-    mise upgrade --yes || failed+=("(upgrade)")
-
-    # shown, not returned: the next steps (rust) must still run
-    (( ${#failed[@]} == 0 )) || echo "mise failed for: ${failed[*]}"
+  # Shown, not returned: the next steps (rust) must still run.
+  ((${#failed[@]} == 0)) || echo "mise failed for: ${failed[*]}" >&2
 }
+
+#######################################
+# Rust extras on top of mise rust: rust-analyzer for the IDEs, and the cargo
+# tools as mise tools (mise upgrade updates them). After _setup_mise_tools, not
+# in its list: the cargo backend needs rust installed first.
+# Outputs:
+#   Writes the tools that fail to stderr.
+#######################################
 _setup_rust() {
-    # rust extras on top of mise rust: rust-analyzer for IDEs, cargo tools as mise tools (mise upgrade updates them)
-    # after _setup_mise_tools, not in its list: the cargo backend needs rust installed first
+  local cargo_tools=(
+    cargo-cache
+    cargo-lambda
+    cargo-watch
+  )
+  local tool
+  local failed=()
 
-    local cargo_tools=(
-        cargo-cache
-        cargo-lambda
-        cargo-watch
-    )
-    local tool
-    local failed=()
+  _draw_title "rust setup"
+  # mise exec: mise is not activated in this script. A rust failure is already
+  # shown by _setup_mise_tools.
+  mise which cargo &>/dev/null || {
+    echo "rust is missing: skipped"
+    return 0
+  }
 
-    _draw_title "rust setup"
-    # mise exec: mise is not activated in this script, rust failing is already shown by _setup_mise_tools
-    mise which cargo &>/dev/null || { echo "rust is missing: skipped"; return 0; }
+  mise exec -- rustup component add rust-analyzer
+  # binstall first: the mise cargo backend then downloads prebuilt binaries
+  # instead of compiling.
+  mise use --global cargo-binstall@latest || failed+=("cargo-binstall")
+  for tool in "${cargo_tools[@]}"; do
+    mise use --global "cargo:${tool}@latest" || failed+=("cargo:${tool}")
+  done
+  # After the cargo-cache install: drop the unpacked crate sources
+  # (~/.cargo/registry/src), rebuilt from the archives when needed.
+  mise exec -- cargo cache --autoclean || failed+=("cargo cache")
 
-    mise exec -- rustup component add rust-analyzer
-    # binstall first: the mise cargo backend then downloads prebuilt binaries instead of compiling
-    mise use --global cargo-binstall@latest || failed+=("cargo-binstall")
-    for tool in "${cargo_tools[@]}"; do
-        mise use --global "cargo:${tool}@latest" || failed+=("cargo:${tool}")
-    done
-    # after cargo-cache install: drop the unpacked crate sources (~/.cargo/registry/src), rebuilt from the archives when needed
-    mise exec -- cargo cache --autoclean || failed+=("cargo cache")
-
-    # shown, not returned: same as _setup_mise_tools
-    (( ${#failed[@]} == 0 )) || echo "mise failed for: ${failed[*]}"
+  # Shown, not returned: same as _setup_mise_tools.
+  ((${#failed[@]} == 0)) || echo "mise failed for: ${failed[*]}" >&2
 }
+
+#######################################
+# Clone the missing zsh plugins and update the existing ones (sourced by
+# ~/.dotfiles zshrc.main).
+# Globals:
+#   ZSH_PLUGINS_PATH
+#######################################
 _setup_zsh_plugins() {
-    # clone missing zsh plugins, update existing ones (sourced by ~/.dotfiles zshrc.main)
+  local zsh_plugins=(
+    https://github.com/zsh-users/zsh-autosuggestions.git
+    https://github.com/zsh-users/zsh-syntax-highlighting.git
+    https://github.com/zsh-users/zsh-history-substring-search.git
+  )
+  local url install_path
 
-    local zsh_plugins=(
-        https://github.com/zsh-users/zsh-autosuggestions.git
-        https://github.com/zsh-users/zsh-syntax-highlighting.git
-        https://github.com/zsh-users/zsh-history-substring-search.git
-    )
-    local url install_path
+  _draw_title "zsh plugins setup"
+  type -p git 1>/dev/null || {
+    echo "git is required" >&2
+    exit 1
+  }
 
-    _draw_title "zsh plugins setup"
-    type -p git 1>/dev/null || { echo "git is required"; exit 1; }
+  [[ -d "${ZSH_PLUGINS_PATH}" ]] || install -d -m 700 "${ZSH_PLUGINS_PATH}"
 
-    [[ -d "${ZSH_PLUGINS_PATH}" ]] || install -d -m 700 "${ZSH_PLUGINS_PATH}"
-
-    for url in "${zsh_plugins[@]}"; do
-        install_path="${ZSH_PLUGINS_PATH}/$(basename "${url}" .git)"
-        if [[ -d "${install_path}/.git" ]]; then
-            git -C "${install_path}" pull --quiet --ff-only
-            continue
-        fi
-        rm -rf "${install_path}"
-        git clone --quiet "${url}" "${install_path}"
-    done
+  for url in "${zsh_plugins[@]}"; do
+    install_path="${ZSH_PLUGINS_PATH}/$(basename "${url}" .git)"
+    if [[ -d "${install_path}/.git" ]]; then
+      git -C "${install_path}" pull --quiet --ff-only
+      continue
+    fi
+    rm -rf "${install_path}"
+    git clone --quiet "${url}" "${install_path}"
+  done
 }
 
-# shared by fedora and darwin
-COMMON_PACKAGES=(
-    btop
-    git
-    git-delta
-    micro
-    mise
-    ncdu
-    nmap
-    starship
-    xmlstarlet
-)
+#######################################
+# Install and upgrade the dnf and flatpak packages.
+# Globals:
+#   COMMON_PACKAGES
+#   FEDORA_PACKAGES
+#######################################
+_setup_fedora_packages() {
+  _draw_title "dnf packages setup"
+  sudo dnf copr --assumeyes enable jdxcode/mise
+  sudo dnf copr --assumeyes enable atim/starship
+  # --refresh: fresh metadata, so mise/starship from copr are upgraded too.
+  sudo dnf upgrade --assumeyes --refresh
+  sudo dnf install --assumeyes "${FEDORA_PACKAGES[@]}" "${COMMON_PACKAGES[@]}"
 
-if [[ "${OS}" == "fedora" ]]; then
-    _draw_title "dnf packages setup"
-    sudo dnf copr --assumeyes enable jdxcode/mise
-    sudo dnf copr --assumeyes enable atim/starship
-    # --refresh: fresh metadata, so mise/starship from copr are upgraded too
-    sudo dnf upgrade --assumeyes --refresh
+  _draw_title "flatpak setup"
+  # No sudo: updates the system and the user installations.
+  flatpak update --assumeyes --noninteractive
+}
 
-    FEDORA_PACKAGES=(
-        automake
-        dconf-editor
-        gcc
-        gcc-c++
-        gparted
-        kernel-devel
-        make
-        rpi-imager
-        terminator
-        traceroute
-        #ngrok
-    )
-    sudo dnf install --assumeyes "${FEDORA_PACKAGES[@]}" "${COMMON_PACKAGES[@]}"
+#######################################
+# Install and upgrade the brew packages, then set up docker and colima.
+# Globals:
+#   CASK_PACKAGES
+#   COMMON_PACKAGES
+#   DARWIN_PACKAGES
+#   DOCKER_PACKAGES
+#######################################
+_setup_darwin_packages() {
+  _draw_title "brew packages setup"
+  type -p brew 1>/dev/null || {
+    echo "brew is required" >&2
+    exit 1
+  }
+  brew update
+  brew upgrade
 
-    _draw_title "flatpak setup"
-    # no sudo: updates system and user installations
-    flatpak update --assumeyes --noninteractive
-fi
+  brew install --cask "${CASK_PACKAGES[@]}"
+  brew install "${COMMON_PACKAGES[@]}" "${DARWIN_PACKAGES[@]}" \
+    "${DOCKER_PACKAGES[@]}"
+  _setup_docker_cli
+  _setup_colima
+}
 
-if [[ "${OS}" == "darwin" ]]; then
-    _draw_title "brew packages setup"
-    type -p brew 1>/dev/null || { echo "brew is required"; exit 1; }
-    brew update && brew upgrade
+main() {
+  local os
 
-    CASK_PACKAGES=(
-        ghostty
-        wizcli
-    )
-    brew install --cask "${CASK_PACKAGES[@]}"
-    DARWIN_PACKAGES=(
-        mole
-    )
-    # docker engine runs in the colima VM, docker is only the CLI
-    DOCKER_PACKAGES=(
-        colima
-        docker
-        docker-buildx
-        docker-compose
-        docker-credential-helper
-    )
-    brew install "${COMMON_PACKAGES[@]}" "${DARWIN_PACKAGES[@]}" "${DOCKER_PACKAGES[@]}"
-    _setup_docker_cli
-    _setup_colima
-fi
+  os="$(_detect_os)"
+  if [[ "${os}" == "fedora" ]]; then
+    _setup_fedora_packages
+  fi
+  if [[ "${os}" == "darwin" ]]; then
+    _setup_darwin_packages
+  fi
 
-_setup_zsh_plugins
-_setup_mise
-_setup_mise_tools
-_setup_rust
+  _setup_zsh_plugins
+  _setup_mise
+  _setup_mise_tools
+  _setup_rust
+}
+
+main "$@"
 
 # cargo install aws-mfa
