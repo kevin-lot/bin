@@ -73,8 +73,9 @@ COMMON_MISE_TOOLS=(
   yamllint
   yq
 )
-# Linux only: the aqua btop has no darwin binary (brew there).
+# Fedora only.
 FEDORA_MISE_TOOLS=(
+  # The aqua btop has no darwin binary (brew there).
   btop
 )
 # Darwin only.
