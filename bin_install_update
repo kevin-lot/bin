@@ -77,8 +77,10 @@ COMMON_MISE_TOOLS=(
 FEDORA_MISE_TOOLS=(
   btop
 )
+# Darwin only.
+DARWIN_MISE_TOOLS=()
 readonly COMMON_PACKAGES FEDORA_PACKAGES CASK_PACKAGES DARWIN_PACKAGES \
-  DOCKER_PACKAGES COMMON_MISE_TOOLS FEDORA_MISE_TOOLS
+  DOCKER_PACKAGES COMMON_MISE_TOOLS FEDORA_MISE_TOOLS DARWIN_MISE_TOOLS
 
 #######################################
 # Print the title of a step.
@@ -345,6 +347,7 @@ main() {
   fi
   if [[ "${os}" == "darwin" ]]; then
     _setup_darwin_packages
+    mise_tools+=("${DARWIN_MISE_TOOLS[@]}")
   fi
 
   _setup_zsh_plugins
