@@ -9,7 +9,6 @@ set -o errexit
 readonly ZSH_PLUGINS_PATH="${HOME}/.zsh_plugins"
 # Shared by fedora and darwin.
 COMMON_PACKAGES=(
-  btop
   git
   git-delta
   micro
@@ -37,6 +36,8 @@ CASK_PACKAGES=(
   wizcli
 )
 DARWIN_PACKAGES=(
+  # mise on fedora: the aqua btop has linux binaries only.
+  btop
   mole
 )
 # The docker engine runs in the colima VM: docker is only the CLI.
@@ -47,8 +48,37 @@ DOCKER_PACKAGES=(
   docker-compose
   docker-credential-helper
 )
+# Shared by fedora and darwin.
+COMMON_MISE_TOOLS=(
+  act
+  actionlint
+  aws-cli
+  bat
+  circleci
+  claude
+  dagger
+  flutter
+  gh
+  jmespath
+  jq
+  lazygit
+  node
+  poetry
+  rust
+  terraform
+  terraform-docs
+  terragrunt
+  tflint
+  uv
+  yamllint
+  yq
+)
+# Linux only: the aqua btop has no darwin binary (brew there).
+FEDORA_MISE_TOOLS=(
+  btop
+)
 readonly COMMON_PACKAGES FEDORA_PACKAGES CASK_PACKAGES DARWIN_PACKAGES \
-  DOCKER_PACKAGES
+  DOCKER_PACKAGES COMMON_MISE_TOOLS FEDORA_MISE_TOOLS
 
 #######################################
 # Print the title of a step.
@@ -162,34 +192,12 @@ EOF
 #######################################
 # Install the missing global mise tools, upgrade the installed ones, and show
 # the ones that fail.
+# Arguments:
+#   The mise tools.
 # Outputs:
 #   Writes the tools that fail to stderr.
 #######################################
 _setup_mise_tools() {
-  local mise_tools=(
-    act
-    actionlint
-    aws-cli
-    bat
-    circleci
-    claude
-    dagger
-    flutter
-    gh
-    jmespath
-    jq
-    lazygit
-    node
-    poetry
-    rust
-    terraform
-    terraform-docs
-    terragrunt
-    tflint
-    uv
-    yamllint
-    yq
-  )
   local tool
   local failed=()
 
@@ -200,7 +208,7 @@ _setup_mise_tools() {
   }
 
   # One call per tool: a failing tool must not block the others.
-  for tool in "${mise_tools[@]}"; do
+  for tool in "$@"; do
     mise use --global "${tool}@latest" || failed+=("${tool}")
   done
   # use only installs: upgrade the installed ones (rust included). The old
@@ -328,10 +336,12 @@ _setup_darwin_packages() {
 
 main() {
   local os
+  local mise_tools=("${COMMON_MISE_TOOLS[@]}")
 
   os="$(_detect_os)"
   if [[ "${os}" == "fedora" ]]; then
     _setup_fedora_packages
+    mise_tools+=("${FEDORA_MISE_TOOLS[@]}")
   fi
   if [[ "${os}" == "darwin" ]]; then
     _setup_darwin_packages
@@ -339,7 +349,7 @@ main() {
 
   _setup_zsh_plugins
   _setup_mise
-  _setup_mise_tools
+  _setup_mise_tools "${mise_tools[@]}"
   _setup_rust
 }
 
