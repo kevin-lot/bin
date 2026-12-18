@@ -10,7 +10,6 @@ readonly ZSH_PLUGINS_PATH="${HOME}/.zsh_plugins"
 # Shared by fedora and darwin.
 COMMON_PACKAGES=(
   git
-  git-delta
   micro
   mise
   ncdu
